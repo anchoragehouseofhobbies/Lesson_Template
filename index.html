@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!--
+  ============================================================
+  AHH STAFF TRAINING TEMPLATE
+  Anchorage House of Hobbies
+  ============================================================
+
+  HOW TO USE THIS TEMPLATE
+  ------------------------
+  1. Find every comment marked [EDIT] and replace with your content.
+  2. Add or remove <section> blocks as needed (copy the pattern).
+  3. Add or remove quiz questions per section.
+  4. Save as index.html and upload to your GitHub repository.
+
+  SECTIONS IN THIS FILE
+  ---------------------
+  A. CSS / Design tokens   — colors, fonts, layout (don't change)
+  B. Top bar               — lesson title [EDIT]
+  C. Sidebar nav           — auto-built from JS section list [EDIT]
+  D. Screen blocks         — one per section [EDIT]
+     - Section header
+     - Content blocks (paragraphs, two-col, cards, visc grid, brands)
+     - Knowledge check quiz
+     - Prev/Next navigation
+  E. Completion screen     — closing quote [EDIT]
+  F. JavaScript            — section names list [EDIT], logic (don't change)
+
+  CONTENT BLOCK TYPES AVAILABLE
+  ------------------------------
+  .block               — standard white box with heading + text
+  .two-col             — two .block side by side (stacks on mobile)
+  .card-grid + .card   — expandable tap-to-reveal cards
+  .visc-grid + .visc-cell — tap-to-expand grid (used for viscosity etc.)
+  .tip                 — green left-bordered callout box
+  .brand-wrap          — brand list table with two columns
+  .quiz-wrap           — knowledge check with A/B/C/D options + answer
+  ============================================================
+-->
+<title>[EDIT: Lesson Title] — AHH Staff Training</title>
+<style>
+  /* ── DESIGN TOKENS — AHH brand colors, do not change ── */
+  :root {
+    --blue:      #404fc2;
+    --blue-lt:   #6278d6;
+    --blue-dim:  #e8eaf6;
+    --red:       #fe0202;
+    --white:     #ffffff;
+    --gray-100:  #f4f4f6;
+    --gray-200:  #e8e8ec;
+    --gray-400:  #a0a0b0;
+    --gray-700:  #444455;
+    --gray-900:  #1a1a2e;
+    --green-bg:  #e6f4ee;
+    --green-txt: #0d6e4f;
+    --green-bdr: #1d9e75;
+    --radius: 6px;
+    --shadow: 0 2px 12px rgba(64,79,194,.09);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: var(--gray-100); color: var(--gray-700); min-height: 100vh; }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    background: var(--blue); color: var(--white);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 1.5rem; height: 52px;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,.2);
+  }
+  .topbar-logo { font-weight: bold; font-size: 1rem; color: var(--white); }
+  .topbar-title { font-size: .82rem; color: rgba(255,255,255,.7); }
+  .topbar-right { display: flex; align-items: center; gap: .6rem; font-size: .78rem; color: rgba(255,255,255,.7); }
+  .prog-track { width: 90px; height: 5px; background: rgba(255,255,255,.2); border-radius: 10px; overflow: hidden; }
+  .prog-fill { height: 100%; background: var(--green-bdr); border-radius: 10px; transition: width .4s; }
+
+  /* ── LAYOUT ── */
+  .app { display: flex; min-height: calc(100vh - 52px); }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: 210px; flex-shrink: 0;
+    background: var(--white); border-right: 1px solid var(--gray-200);
+    padding: 1.25rem 0;
+    position: sticky; top: 52px; height: calc(100vh - 52px); overflow-y: auto;
+  }
+  .sidebar-lbl { font-size: .67rem; font-weight: bold; text-transform: uppercase; letter-spacing: .09em; color: var(--gray-400); padding: .5rem .8rem .25rem; }
+  .nav-btn {
+    display: flex; align-items: center; gap: .5rem;
+    width: 100%; padding: .45rem .8rem;
+    border: none; background: none; text-align: left;
+    font-size: .81rem; color: var(--gray-700);
+    cursor: pointer; border-radius: var(--radius);
+    transition: background .13s, color .13s;
+  }
+  .nav-btn:hover { background: var(--blue-dim); color: var(--blue); }
+  .nav-btn.active { background: var(--blue); color: var(--white); font-weight: bold; }
+  .nav-btn.done { color: var(--green-txt); }
+  .nav-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gray-400); flex-shrink: 0; }
+  .nav-btn.active .nav-dot { background: rgba(255,255,255,.5); }
+  .nav-btn.done .nav-dot { background: var(--green-bdr); }
+  .nav-check { display: none; font-size: .72rem; margin-left: auto; }
+  .nav-btn.done .nav-check { display: inline; }
+
+  /* ── MAIN ── */
+  .main { flex: 1; padding: 1.75rem 2.25rem; max-width: 880px; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* ── SECTION HEADER ── */
+  .s-eyebrow { font-size: .72rem; font-weight: bold; text-transform: uppercase; letter-spacing: .1em; color: var(--blue); margin-bottom: .3rem; }
+  .s-title { font-size: 1.75rem; font-weight: bold; color: var(--gray-900); line-height: 1.2; margin-bottom: .3rem; }
+  .s-sub { font-size: .87rem; color: var(--gray-400); padding-bottom: 1.1rem; margin-bottom: 1.4rem; border-bottom: 2px solid var(--blue-dim); }
+
+  /* ── CONTENT BLOCK ── */
+  .block { background: var(--white); border: 1px solid var(--gray-200); border-radius: var(--radius); padding: 1.1rem 1.25rem; margin-bottom: 1rem; box-shadow: var(--shadow); }
+  .block h3 { font-size: .87rem; font-weight: bold; color: var(--blue); margin-bottom: .45rem; }
+  .block p, .block li { font-size: .83rem; line-height: 1.65; color: var(--gray-700); }
+  .block ul { padding-left: 1.1rem; margin-top: .3rem; }
+  .block li { margin-bottom: .2rem; }
+
+  /* ── TWO-COL ── */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+  @media (max-width: 620px) { .two-col { grid-template-columns: 1fr; } }
+
+  /* ── EXPANDABLE CARDS ── */
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px,1fr)); gap: .85rem; margin-bottom: 1rem; }
+  .card { background: var(--white); border: 1px solid var(--gray-200); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+  .card-hdr { background: var(--blue-dim); padding: .65rem 1rem; border-bottom: 2px solid var(--blue); cursor: pointer; display: flex; align-items: center; justify-content: space-between; user-select: none; }
+  .card-hdr h3 { font-size: .84rem; font-weight: bold; color: var(--blue); }
+  .card-chev { font-size: .68rem; color: var(--blue); transition: transform .2s; }
+  .card.open .card-chev { transform: rotate(180deg); }
+  .card-body { padding: .85rem 1rem; font-size: .82rem; line-height: 1.65; color: var(--gray-700); display: none; }
+  .card-body ul { padding-left: 1rem; margin-top: .3rem; }
+  .card-body li { margin-bottom: .2rem; }
+  .card.open .card-body { display: block; }
+
+  /* ── TAP-TO-EXPAND GRID (viscosity, options, etc.) ── */
+  .visc-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: .65rem; margin-bottom: 1rem; }
+  @media (max-width: 620px) { .visc-grid { grid-template-columns: repeat(2,1fr); } }
+  .visc-cell { background: var(--white); border: 1px solid var(--gray-200); border-radius: var(--radius); padding: .7rem .85rem; box-shadow: var(--shadow); cursor: pointer; transition: border-color .13s; }
+  .visc-cell:hover { border-color: var(--blue); }
+  .visc-cell.open { border-color: var(--blue); box-shadow: 0 0 0 2px rgba(64,79,194,.13); }
+  .visc-name { font-size: .82rem; font-weight: bold; color: var(--blue); margin-bottom: .2rem; }
+  .visc-tag { font-size: .7rem; color: var(--gray-400); margin-bottom: .3rem; }
+  .visc-detail { font-size: .79rem; line-height: 1.55; color: var(--gray-700); display: none; }
+  .visc-cell.open .visc-detail { display: block; }
+
+  /* ── TIP BOX ── */
+  .tip { background: var(--green-bg); border-left: 4px solid var(--green-bdr); border-radius: 0 var(--radius) var(--radius) 0; padding: .85rem 1rem; margin-bottom: 1rem; font-size: .83rem; line-height: 1.65; color: var(--green-txt); }
+
+  /* ── BRAND TABLE ── */
+  .brand-wrap { background: var(--white); border: 1px solid var(--gray-200); border-radius: var(--radius); padding: 1rem 1.25rem; margin-bottom: 1rem; box-shadow: var(--shadow); }
+  .brand-wrap > h3 { font-size: .84rem; font-weight: bold; color: var(--blue); margin-bottom: .75rem; }
+  .brand-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+  @media (max-width: 620px) { .brand-grid { grid-template-columns: 1fr; } }
+  .brand-col h4 { font-size: .77rem; font-weight: bold; color: var(--blue); margin-bottom: .35rem; margin-top: .6rem; }
+  .brand-col h4:first-child { margin-top: 0; }
+  .brand-col ul { list-style: none; }
+  .brand-col li { font-size: .78rem; color: var(--gray-700); padding: .2rem 0; border-bottom: 1px solid var(--gray-200); line-height: 1.4; }
+  .brand-col li:last-child { border-bottom: none; }
+
+  /* ── TOP PICK BADGE — use class="top-pick" on a <span> inside a brand <li> ── */
+  /* Usage: <li>Product Name <span class="top-pick top-1">#1</span></li> */
+  .top-pick { display: inline-block; font-size: .65rem; font-weight: bold; padding: .05rem .4rem; border-radius: 3px; vertical-align: middle; color: var(--white); }
+  .top-1 { background: var(--red); }
+  .top-2 { background: var(--blue); }
+  .top-3 { background: var(--blue); }
+  .top-4 { background: var(--blue-lt); }
+  .top-5 { background: var(--blue-lt); }
+
+  /* ── KNOWLEDGE CHECK QUIZ ── */
+  .quiz-wrap { background: var(--white); border: 1px solid var(--gray-200); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); margin-top: 1.4rem; }
+  .quiz-hdr { background: var(--red); padding: .6rem 1rem; }
+  .quiz-hdr h3 { font-size: .84rem; font-weight: bold; color: var(--white); text-transform: uppercase; letter-spacing: .05em; }
+  .quiz-body { padding: 1rem 1.1rem; }
+  .quiz-q { font-size: .87rem; font-weight: bold; color: var(--gray-900); margin-bottom: .85rem; line-height: 1.5; }
+  .quiz-opts { display: flex; flex-direction: column; gap: .4rem; }
+  .quiz-opt { display: flex; align-items: center; gap: .65rem; padding: .6rem .85rem; border: 1px solid var(--gray-200); border-radius: var(--radius); cursor: pointer; font-size: .82rem; color: var(--gray-700); background: var(--gray-100); text-align: left; width: 100%; transition: border-color .13s, background .13s; }
+  .quiz-opt:hover:not(:disabled) { border-color: var(--blue); background: var(--blue-dim); }
+  .quiz-opt:disabled { cursor: default; }
+  .quiz-opt.correct { background: var(--green-bg); border-color: var(--green-bdr); color: var(--green-txt); font-weight: bold; }
+  .quiz-opt.wrong { background: #fdecea; border-color: #e57373; color: #b71c1c; }
+  .q-letter { width: 21px; height: 21px; border-radius: 50%; background: var(--gray-200); display: flex; align-items: center; justify-content: center; font-size: .68rem; font-weight: bold; flex-shrink: 0; }
+  .quiz-opt.correct .q-letter { background: var(--green-bdr); color: var(--white); }
+  .quiz-opt.wrong .q-letter { background: #e57373; color: var(--white); }
+  .quiz-fb { margin-top: .85rem; padding: .7rem .9rem; border-radius: var(--radius); font-size: .81rem; line-height: 1.6; display: none; }
+  .quiz-fb.show { display: block; }
+  .quiz-fb.correct { background: var(--green-bg); color: var(--green-txt); }
+  .quiz-fb.wrong { background: #fdecea; color: #b71c1c; }
+
+  /* ── CLOSING SCREEN ── */
+  .closing { background: var(--blue); border-radius: var(--radius); padding: 2.5rem 2rem; margin-bottom: 1rem; text-align: center; box-shadow: var(--shadow); }
+  .closing h2 { font-size: 1.6rem; font-weight: bold; color: var(--white); line-height: 1.3; margin-bottom: .75rem; }
+  .closing blockquote { font-size: 1rem; color: rgba(255,255,255,.8); font-style: italic; margin-bottom: .75rem; }
+  .closing address { font-size: .83rem; color: rgba(255,255,255,.6); font-style: normal; }
+
+  /* ── COMPLETION SCREEN ── */
+  .complete-wrap { text-align: center; padding: 2.5rem 1rem; }
+  .complete-badge { width: 64px; height: 64px; background: var(--green-bg); border: 3px solid var(--green-bdr); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; margin: 0 auto 1rem; }
+  .complete-wrap h2 { font-size: 1.5rem; font-weight: bold; color: var(--gray-900); margin-bottom: .4rem; }
+  .complete-wrap p { font-size: .87rem; color: var(--gray-400); margin-bottom: 1.5rem; }
+  .score-row { display: flex; justify-content: center; gap: 1rem; margin-bottom: 1.5rem; }
+  .score-box { background: var(--white); border: 1px solid var(--gray-200); border-radius: var(--radius); padding: .85rem 1.25rem; box-shadow: var(--shadow); min-width: 80px; }
+  .score-n { font-size: 1.5rem; font-weight: bold; color: var(--blue); }
+  .score-l { font-size: .72rem; color: var(--gray-400); }
+
+  /* ── NAV FOOTER ── */
+  .nav-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 1.75rem; padding-top: 1.1rem; border-top: 1px solid var(--gray-200); }
+  .btn { padding: .5rem 1.3rem; border: 1px solid var(--gray-200); border-radius: var(--radius); font-size: .83rem; font-weight: bold; cursor: pointer; background: var(--white); color: var(--gray-700); transition: background .13s; }
+  .btn:hover { background: var(--gray-100); }
+  .btn:disabled { opacity: .35; cursor: default; }
+  .btn-primary { background: var(--blue); color: var(--white); border-color: var(--blue); }
+  .btn-primary:hover { background: var(--blue-lt); border-color: var(--blue-lt); }
+
+  @media (max-width: 700px) { .sidebar { display: none; } .main { padding: 1.1rem; } }
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+  TOP BAR
+  [EDIT] Replace lesson title below.
+  Logo and address are fixed AHH branding.
+============================================================ -->
+<header class="topbar">
+  <span class="topbar-logo">Anchorage House of Hobbies</span>
+  <span class="topbar-title">[EDIT: Lesson Title]</span>
+  <div class="topbar-right">
+    <span id="prog-lbl">Section 1 of 2</span>
+    <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:50%"></div></div>
+  </div>
+</header>
+
+<div class="app">
+<nav class="sidebar">
+  <div class="sidebar-lbl">Sections</div>
+  <div id="nav-items"></div>
+</nav>
+
+<main class="main">
+
+<!-- ============================================================
+  SCREEN 0 — FIRST SECTION
+  [EDIT] Replace all [EDIT] placeholders with your content.
+  Copy this entire block to add more sections.
+  Update data-quiz="0" to match the section index (0, 1, 2...).
+============================================================ -->
+<div class="screen active" id="screen-0">
+  <div class="s-eyebrow">Section 1</div>
+  <h1 class="s-title">[EDIT: Section Title]</h1>
+  <p class="s-sub">[EDIT: One-line subtitle or description]</p>
+
+  <!-- STANDARD CONTENT BLOCK -->
+  <div class="block">
+    <h3>[EDIT: Heading]</h3>
+    <p>[EDIT: Paragraph text goes here.]</p>
+    <!-- Optional: add bullet list -->
+    <ul>
+      <li>[EDIT: bullet one]</li>
+      <li>[EDIT: bullet two]</li>
+    </ul>
+  </div>
+
+  <!-- TWO-COLUMN BLOCKS (remove if not needed) -->
+  <div class="two-col">
+    <div class="block">
+      <h3>[EDIT: Left heading]</h3>
+      <p>[EDIT: Left content]</p>
+    </div>
+    <div class="block">
+      <h3>[EDIT: Right heading]</h3>
+      <p>[EDIT: Right content]</p>
+    </div>
+  </div>
+
+  <!-- TAP-TO-EXPAND GRID (remove if not needed)
+       Change grid-template-columns in .visc-grid to repeat(2,1fr) for 2 cols,
+       repeat(3,1fr) for 3 cols, repeat(4,1fr) for 4 cols -->
+  <p style="font-size:.72rem;font-weight:bold;text-transform:uppercase;letter-spacing:.08em;color:var(--gray-400);margin-bottom:.5rem;">[EDIT: Grid label] — tap to expand</p>
+  <div class="visc-grid">
+    <div class="visc-cell" onclick="toggleVisc(this)">
+      <div class="visc-name">[EDIT: Cell title]</div>
+      <div class="visc-tag">[EDIT: subtitle/tag]</div>
+      <div class="visc-detail">[EDIT: expanded detail text]</div>
+    </div>
+    <div class="visc-cell" onclick="toggleVisc(this)">
+      <div class="visc-name">[EDIT: Cell title]</div>
+      <div class="visc-tag">[EDIT: subtitle/tag]</div>
+      <div class="visc-detail">[EDIT: expanded detail text]</div>
+    </div>
+    <!-- Add more visc-cell blocks as needed -->
+  </div>
+
+  <!-- EXPANDABLE CARDS (remove if not needed) -->
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-hdr" onclick="toggleCard(this)"><h3>[EDIT: Card title]</h3><span class="card-chev">▾</span></div>
+      <div class="card-body">[EDIT: Card body text. Can include paragraphs and lists.]</div>
+    </div>
+    <div class="card">
+      <div class="card-hdr" onclick="toggleCard(this)"><h3>[EDIT: Card title]</h3><span class="card-chev">▾</span></div>
+      <div class="card-body">[EDIT: Card body text.]</div>
+    </div>
+    <!-- Add more card blocks as needed -->
+  </div>
+
+  <!-- TIP BOX (remove if not needed) -->
+  <div class="tip"><strong>[EDIT: Tip label]:</strong> [EDIT: Tip text]</div>
+
+  <!-- BRAND TABLE (remove if not needed)
+       Top pick badges: add <span class="top-pick top-1">#1</span> etc. inside <li> -->
+  <div class="brand-wrap">
+    <h3>[EDIT: Brand section heading]</h3>
+    <div class="brand-grid">
+      <div class="brand-col">
+        <h4>[EDIT: Brand/manufacturer name]</h4>
+        <ul>
+          <li>[EDIT: Product] <span class="top-pick top-1">#1</span></li>
+          <li>[EDIT: Product] <span class="top-pick top-2">#2</span></li>
+          <li>[EDIT: Product]</li>
+        </ul>
+        <h4>[EDIT: Second brand]</h4>
+        <ul>
+          <li>[EDIT: Product]</li>
+        </ul>
+      </div>
+      <div class="brand-col">
+        <h4>[EDIT: Brand/manufacturer name]</h4>
+        <ul>
+          <li>[EDIT: Product] <span class="top-pick top-3">#3</span></li>
+          <li>[EDIT: Product]</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- KNOWLEDGE CHECK QUIZ
+       data-quiz="0" must match this screen's index number.
+       data-correct="1" is the 0-based index of the correct answer (0=A, 1=B, 2=C, 3=D). -->
+  <div class="quiz-wrap" data-quiz="0">
+    <div class="quiz-hdr"><h3>Knowledge Check</h3></div>
+    <div class="quiz-body">
+      <p class="quiz-q">[EDIT: Quiz question text]</p>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="q-letter">A</span>[EDIT: Option A]</button>
+        <button class="quiz-opt" data-idx="1"><span class="q-letter">B</span>[EDIT: Option B — correct answer if data-correct="1"]</button>
+        <button class="quiz-opt" data-idx="2"><span class="q-letter">C</span>[EDIT: Option C]</button>
+        <button class="quiz-opt" data-idx="3"><span class="q-letter">D</span>[EDIT: Option D]</button>
+      </div>
+      <!-- data-correct="1" means B is correct. Change to 0, 2, or 3 for A, C, or D. -->
+      <div class="quiz-fb" data-correct="1">[EDIT: Explanation shown after answering. Explain why the correct answer is right.]</div>
+    </div>
+  </div>
+
+  <!-- NAV FOOTER — first screen: Back button disabled -->
+  <div class="nav-footer">
+    <button class="btn" disabled>← Back</button>
+    <button class="btn btn-primary" onclick="goSection(1)">Next: [EDIT: Next section name] →</button>
+  </div>
+</div>
+
+
+<!-- ============================================================
+  SCREEN 1 — SECOND SECTION
+  [EDIT] This is the last section before the completion screen.
+  Add more screens between 0 and this one if needed.
+  Remember to update the SECTIONS array in JavaScript below.
+============================================================ -->
+<div class="screen" id="screen-1">
+  <div class="s-eyebrow">Section 2</div>
+  <h1 class="s-title">[EDIT: Section Title]</h1>
+  <p class="s-sub">[EDIT: One-line subtitle]</p>
+
+  <div class="block">
+    <h3>[EDIT: Heading]</h3>
+    <p>[EDIT: Content]</p>
+  </div>
+
+  <!-- Add any combination of content blocks, cards, tips, brand tables here -->
+
+  <div class="quiz-wrap" data-quiz="1">
+    <div class="quiz-hdr"><h3>Knowledge Check</h3></div>
+    <div class="quiz-body">
+      <p class="quiz-q">[EDIT: Quiz question]</p>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="q-letter">A</span>[EDIT: Option A]</button>
+        <button class="quiz-opt" data-idx="1"><span class="q-letter">B</span>[EDIT: Option B]</button>
+        <button class="quiz-opt" data-idx="2"><span class="q-letter">C</span>[EDIT: Option C — correct if data-correct="2"]</button>
+        <button class="quiz-opt" data-idx="3"><span class="q-letter">D</span>[EDIT: Option D]</button>
+      </div>
+      <div class="quiz-fb" data-correct="2">[EDIT: Answer explanation]</div>
+    </div>
+  </div>
+
+  <!-- NAV FOOTER — last section: Next button calls finishTraining() -->
+  <div class="nav-footer">
+    <button class="btn" onclick="goSection(0)">← Back</button>
+    <button class="btn btn-primary" onclick="finishTraining()">Complete Training ✓</button>
+  </div>
+</div>
+
+
+<!-- ============================================================
+  COMPLETION SCREEN — do not change structure, only [EDIT] text
+============================================================ -->
+<div class="screen" id="screen-complete">
+  <div class="closing">
+    <h2>[EDIT: Closing headline — one strong takeaway from the lesson]</h2>
+    <blockquote>"[EDIT: Key quote or principle]"</blockquote>
+    <address>Anchorage House of Hobbies &nbsp;|&nbsp; 2803 Spenard Road &nbsp;|&nbsp; 907-277-7778</address>
+  </div>
+  <div class="complete-wrap">
+    <div class="complete-badge">✓</div>
+    <h2>Training Complete</h2>
+    <p>[EDIT: Lesson title] — AHH Staff Training</p>
+    <div class="score-row">
+      <div class="score-box"><div class="score-n" id="sc-right">0</div><div class="score-l">Correct</div></div>
+      <!-- [EDIT] Change the middle number to match total quiz count -->
+      <div class="score-box"><div class="score-n" id="sc-total">2</div><div class="score-l">Questions</div></div>
+      <div class="score-box"><div class="score-n" id="sc-pct">0%</div><div class="score-l">Score</div></div>
+    </div>
+    <button class="btn btn-primary" onclick="restartTraining()">Restart Training</button>
+  </div>
+</div>
+
+</main>
+</div>
+
+<script>
+// ============================================================
+// [EDIT] SECTIONS ARRAY
+// One entry per screen (not counting the completion screen).
+// These names appear in the sidebar nav.
+// Must match the number of screen-N divs above.
+// ============================================================
+const SECTIONS = [
+  "[EDIT: Section 1 name]",
+  "[EDIT: Section 2 name]"
+  // Add more entries here if you add more screens above.
+  // e.g. "[EDIT: Section 3 name]",
+];
+
+// ============================================================
+// [EDIT] TOTAL QUIZ COUNT
+// Set this to match the number of quiz-wrap blocks in the file.
+// ============================================================
+const TOTAL_QUIZZES = 2;
+
+// ── LOGIC — do not edit below this line ──────────────────────
+
+let current = 0;
+let done = new Set();
+let quizResults = {};
+
+function buildNav() {
+  const el = document.getElementById('nav-items');
+  el.innerHTML = SECTIONS.map((s, i) =>
+    `<button class="nav-btn ${i===0?'active':''}" id="nav-${i}" onclick="goSection(${i})">
+      <span class="nav-dot"></span>${s}<span class="nav-check">✓</span>
+    </button>`
+  ).join('');
+}
+
+function goSection(idx) {
+  done.add(current);
+  current = idx;
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-'+idx).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach((b,i) => {
+    b.classList.remove('active');
+    if (done.has(i) && i !== idx) b.classList.add('done');
+  });
+  const nb = document.getElementById('nav-'+idx);
+  if (nb) { nb.classList.add('active'); nb.scrollIntoView({block:'nearest'}); }
+  const pct = Math.round((idx+1)/SECTIONS.length*100);
+  document.getElementById('prog-fill').style.width = pct+'%';
+  document.getElementById('prog-lbl').textContent = 'Section '+(idx+1)+' of '+SECTIONS.length;
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function finishTraining() {
+  done.add(current);
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-complete').classList.add('active');
+  document.getElementById('prog-fill').style.width = '100%';
+  document.getElementById('prog-lbl').textContent = 'Complete!';
+  document.querySelectorAll('.nav-btn').forEach(b => { b.classList.remove('active'); b.classList.add('done'); });
+  const correct = Object.values(quizResults).filter(Boolean).length;
+  document.getElementById('sc-right').textContent = correct;
+  document.getElementById('sc-total').textContent = TOTAL_QUIZZES;
+  document.getElementById('sc-pct').textContent = Math.round(correct/TOTAL_QUIZZES*100)+'%';
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function restartTraining() {
+  done.clear(); quizResults = {}; current = 0;
+  document.querySelectorAll('.quiz-opt').forEach(b => { b.classList.remove('correct','wrong'); b.disabled = false; });
+  document.querySelectorAll('.quiz-fb').forEach(f => { f.classList.remove('show','correct','wrong'); f.textContent = f.dataset.orig; });
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('done','active'));
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-0').classList.add('active');
+  document.getElementById('nav-0').classList.add('active');
+  document.getElementById('prog-fill').style.width = Math.round(1/SECTIONS.length*100)+'%';
+  document.getElementById('prog-lbl').textContent = 'Section 1 of '+SECTIONS.length;
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+document.querySelectorAll('.quiz-fb').forEach(f => f.dataset.orig = f.textContent);
+
+document.addEventListener('click', function(e) {
+  const opt = e.target.closest('.quiz-opt');
+  if (!opt || opt.disabled) return;
+  const wrap = opt.closest('.quiz-wrap');
+  const qIdx = parseInt(wrap.dataset.quiz);
+  const chosen = parseInt(opt.dataset.idx);
+  const fb = wrap.querySelector('.quiz-fb');
+  const correct = parseInt(fb.dataset.correct);
+  wrap.querySelectorAll('.quiz-opt').forEach(b => b.disabled = true);
+  wrap.querySelectorAll('.quiz-opt')[correct].classList.add('correct');
+  if (chosen !== correct) opt.classList.add('wrong');
+  const ok = chosen === correct;
+  quizResults[qIdx] = ok;
+  fb.classList.add('show', ok ? 'correct' : 'wrong');
+  fb.textContent = (ok ? '✓ Correct. ' : '✗ Not quite. ') + fb.dataset.orig;
+});
+
+function toggleCard(hdr) { hdr.parentElement.classList.toggle('open'); }
+
+function toggleVisc(cell) {
+  const was = cell.classList.contains('open');
+  document.querySelectorAll('.visc-cell').forEach(c => c.classList.remove('open'));
+  if (!was) cell.classList.add('open');
+}
+
+buildNav();
+</script>
+</body>
+</html>
